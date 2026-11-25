@@ -4,10 +4,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io/ioutil"
+	"io"
 	"net/http"
 	"time"
 )
+
+const timeFormat = "Jan/02 @15:04"
 
 var (
 	ErrConnection      = errors.New("Connection error")
@@ -44,7 +46,7 @@ func getItems(url string) ([]item, error) {
 	}
 	defer r.Body.Close()
 	if r.StatusCode != http.StatusOK {
-		msg, err := ioutil.ReadAll(r.Body)
+		msg, err := io.ReadAll(r.Body)
 		if err != nil {
 			return nil, fmt.Errorf("Cannot read body: %w", err)
 		}
@@ -67,4 +69,17 @@ func getItems(url string) ([]item, error) {
 func getAll(apiRoot string) ([]item, error) {
 	u := fmt.Sprintf("%s/todo", apiRoot)
 	return getItems(u)
+}
+
+func getOne(apiRoot string, id int) (item, error) {
+	u := fmt.Sprintf("%s/todo/%d", apiRoot, id)
+
+	items, err := getItems(u)
+	if err != nil {
+		return item{}, err
+	}
+	if len(items) != 1 {
+		return item{}, fmt.Errorf("%w: Invalid results", ErrInvalid)
+	}
+	return items[0], nil
 }
